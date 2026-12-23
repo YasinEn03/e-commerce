@@ -1,0 +1,56 @@
+# Local environment: docker compose up --build
+# The passwords are for local use only.
+name: e-commerce
+
+x-api: &api
+  build: apps/api
+  image: e-commerce-api
+  environment:
+    DB_HOST: postgres
+    DB_USERNAME: ecommerce
+    DB_PASSWORD: ecommerce
+    DB_NAME: ecommerce_db
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ecommerce
+      POSTGRES_PASSWORD: ecommerce
+      POSTGRES_DB: ecommerce_db
+    ports:
+      # Set POSTGRES_PORT if a Postgres on your computer already uses 5432.
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      # Over TCP: the temporary server during the first start only listens on a socket.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'ecommerce', '-d', 'ecommerce_db']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Runs once and exits. The API starts only after it has succeeded.
+  migrate:
+    <<: *api
+    command: ['node', 'node_modules/typeorm/cli.js', 'migration:run', '-d', 'dist/database/data-source.js']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *api
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/health/ready']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  postgres_data:
