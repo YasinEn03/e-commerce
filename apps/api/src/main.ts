@@ -17,6 +17,7 @@ async function bootstrap() {
     .setTitle('E-Commerce')
     .setDescription('Get all your Shop requirements')
     .setVersion('0.1')
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

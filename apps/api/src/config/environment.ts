@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
-import { IsIn, IsInt, IsNotEmpty, IsString, Max, Min, validateSync } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsString, IsUrl, Max, Min, validateSync } from 'class-validator';
 
 /** All settings the API reads from environment variables. */
 export class Environment {
@@ -39,6 +39,19 @@ export class Environment {
   // Kept as text: converting the string "false" to a boolean would give true.
   @IsIn(['true', 'false'])
   DB_SSL: string = 'false';
+
+  /** Login provider that issues the tokens. Must match "iss" in the token exactly. */
+  @IsUrl({ require_tld: false, require_protocol: true })
+  OIDC_ISSUER!: string;
+
+  /** Address of the provider's public keys. */
+  @IsUrl({ require_tld: false, require_protocol: true })
+  OIDC_JWKS_URI!: string;
+
+  /** Name of this API at the login provider. */
+  @IsString()
+  @IsNotEmpty()
+  OIDC_AUDIENCE!: string;
 }
 
 /** Stops the application at startup if a setting is missing or invalid. */

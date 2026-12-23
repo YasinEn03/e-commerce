@@ -12,32 +12,47 @@ You need Docker.
 docker compose up --build
 ```
 
-This starts PostgreSQL, creates the tables and starts the API:
+This starts PostgreSQL and Keycloak, creates the tables and starts the API:
 
 - API documentation (Swagger): http://localhost:3000/api
 - Health: http://localhost:3000/health/ready
+- Keycloak (login): http://localhost:8080, `admin` / `admin`
 
 `docker compose down` stops everything. Add `--volumes` to delete the data as well.
 
 ## What works today
 
-| Endpoint | Purpose |
-|---|---|
-| `GET /products?page=1&limit=20` | List products |
-| `GET /products/:id` | Read one product |
-| `POST /products` | Create a product |
-| `PATCH /products/:id` | Change a product |
-| `DELETE /products/:id` | Delete a product |
-| `GET /health/live` | Is the process running? |
-| `GET /health/ready` | Can it handle requests, including the database? |
+| Endpoint | Purpose | Who |
+|---|---|---|
+| `GET /products?page=1&limit=20` | List products | Everybody |
+| `GET /products/:id` | Read one product | Everybody |
+| `POST /products` | Create a product | `admin` |
+| `PATCH /products/:id` | Change a product | `admin` |
+| `DELETE /products/:id` | Delete a product | `admin` |
+| `GET /health/live` | Is the process running? | Everybody |
+| `GET /health/ready` | Can it handle requests, including the database? | Everybody |
 
-There is no login yet, so the API must not be reachable from the internet
-([#5](https://github.com/YasinEn03/e-commerce/issues/5)). Orders, the AWS infrastructure and the
-automatic deployment are planned in the [issues](https://github.com/YasinEn03/e-commerce/issues).
+Orders, the AWS infrastructure and the automatic deployment are planned in the
+[issues](https://github.com/YasinEn03/e-commerce/issues).
+
+## Login
+
+The API accepts access tokens from an OpenID Connect provider: Keycloak on your computer, and AWS
+Cognito is supported for the cloud. New endpoints need a login unless they are marked `@Public()`.
+
+The local Keycloak has two example users, `admin` and `customer`. Their password is their name. To
+get a token:
+
+```bash
+curl http://localhost:8080/realms/e-commerce/protocol/openid-connect/token \
+  -d "grant_type=password&client_id=e-commerce-dev&username=admin&password=admin"
+```
+
+Copy `access_token` from the answer into "Authorize" in Swagger. It is valid for five minutes.
 
 ## Development
 
-You need Node.js 24 and a PostgreSQL database, for example `docker compose up postgres`.
+You need Node.js 24, PostgreSQL and Keycloak: `docker compose up postgres keycloak`.
 
 ```bash
 cd apps/api

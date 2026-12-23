@@ -8,13 +8,18 @@ import { Product } from '../src/e-commerce/entity/product';
 import { ProductImage } from '../src/e-commerce/entity/product-image';
 import { ProductVariant } from '../src/e-commerce/entity/product-variant';
 import { createTestApp } from './create-test-app';
+import { LoginProvider } from './login-provider';
 
 const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 const mug = { title: 'Mug', description: 'Blue', price: 12.5, stock: 3 };
 
 describe('Products (e2e)', () => {
   let app: INestApplication<App>;
-  const api = () => request(app.getHttpServer());
+  const login = new LoginProvider();
+  const api = () =>
+    request
+      .agent(app.getHttpServer())
+      .set('Authorization', `Bearer ${login.token({ roles: ['admin'] })}`);
 
   async function createProduct(values: object = {}): Promise<Product> {
     const response = await api()
@@ -25,12 +30,16 @@ describe('Products (e2e)', () => {
   }
 
   beforeAll(async () => {
+    await login.start();
     app = await createTestApp();
   });
 
   beforeEach(() => app.get(DataSource).query('TRUNCATE "product", "carts" CASCADE'));
 
-  afterAll(() => app.close());
+  afterAll(async () => {
+    await app.close();
+    login.stop();
+  });
 
   it('creates a product and reads it back', async () => {
     const created = await createProduct();

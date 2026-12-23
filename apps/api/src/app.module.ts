@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LoggerModule } from 'nestjs-pino';
+import { AuthModule } from './auth/auth.module';
 import { validateEnvironment } from './config/environment';
 import { databaseOptions } from './database/database-options';
 import { ECommerceModule } from './e-commerce/e-commerce.module';
@@ -18,6 +19,7 @@ import { loggerOptions } from './logger/logger-options';
     TypeOrmModule.forRootAsync({
       useFactory: () => databaseOptions(validateEnvironment(process.env)),
     }),
+    AuthModule,
     HealthModule,
     ECommerceModule,
   ],

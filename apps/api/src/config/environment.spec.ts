@@ -5,6 +5,9 @@ const valid = {
   DB_USERNAME: 'shop',
   DB_PASSWORD: 'secret-value',
   DB_NAME: 'shop',
+  OIDC_ISSUER: 'http://localhost:8080/realms/shop',
+  OIDC_JWKS_URI: 'http://keycloak:8080/realms/shop/protocol/openid-connect/certs',
+  OIDC_AUDIENCE: 'shop',
 };
 
 describe('validateEnvironment', () => {
