@@ -8,10 +8,11 @@ on:
 permissions:
   contents: read
 
-# A new push makes the running checks of the same branch obsolete.
+# A new push makes the running checks of a pull request obsolete. On main every run finishes,
+# because it may be deploying.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   api:
@@ -130,3 +131,15 @@ jobs:
       - run: terraform -chdir=aws init -backend=false
       - run: terraform -chdir=aws validate
       - run: terraform -chdir=aws test
+      - name: Test the deployment script
+        run: bash scripts/deploy.test.sh
+
+  deploy:
+    name: Deploy
+    needs: [api, database, docker, infrastructure]
+    # Skipped until the variables from "terraform output github_variables" exist.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
