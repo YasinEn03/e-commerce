@@ -1,10 +1,10 @@
 import { join } from 'node:path';
 import { PostgresConnectionOptions } from 'typeorm/driver/postgres/PostgresConnectionOptions';
-import { Environment } from '../config/environment';
+import { DatabaseEnvironment } from '../config/environment';
 import { entities } from './entities';
 
 /** Shared by the running API and the migration commands, so both see the same schema. */
-export function databaseOptions(environment: Environment): PostgresConnectionOptions {
+export function databaseOptions(environment: DatabaseEnvironment): PostgresConnectionOptions {
   return {
     type: 'postgres',
     host: environment.DB_HOST,
