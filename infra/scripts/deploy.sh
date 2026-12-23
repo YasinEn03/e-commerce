@@ -10,7 +10,7 @@ set -euo pipefail
 shopt -s inherit_errexit
 
 NAME=${NAME:-e-commerce}
-SERVICES=${SERVICES:-api}
+SERVICES=${SERVICES:-api worker}
 image=${1:?Usage: deploy.sh IMAGE}
 
 # Copies the latest settings, which Terraform manages, and only changes the image.

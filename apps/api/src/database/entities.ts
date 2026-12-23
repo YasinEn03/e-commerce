@@ -5,6 +5,7 @@ import { Category } from '../e-commerce/entity/category';
 import { Inventory } from '../e-commerce/entity/inventory';
 import { Order } from '../e-commerce/entity/order';
 import { OrderItem } from '../e-commerce/entity/order-item';
+import { OutboxMessage } from '../e-commerce/entity/outbox-message';
 import { Payment } from '../e-commerce/entity/payment';
 import { Price } from '../e-commerce/entity/price';
 import { Product } from '../e-commerce/entity/product';
@@ -22,6 +23,7 @@ export const entities = [
   Inventory,
   Order,
   OrderItem,
+  OutboxMessage,
   Payment,
   Price,
   Product,

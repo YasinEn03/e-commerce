@@ -2,7 +2,7 @@ import { Params } from 'nestjs-pino';
 import { Environment } from '../config/environment';
 
 /** JSON lines in production, so the cloud can search them; readable text during development. */
-export function loggerOptions(environment: Environment): Params {
+export function loggerOptions(environment: Pick<Environment, 'NODE_ENV' | 'LOG_LEVEL'>): Params {
   return {
     pinoHttp: {
       level: environment.LOG_LEVEL,

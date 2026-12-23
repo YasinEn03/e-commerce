@@ -30,18 +30,21 @@ export class DatabaseEnvironment {
   DB_SSL: string = 'false';
 }
 
-/** All settings the API reads from environment variables. */
-export class Environment extends DatabaseEnvironment {
+/** Settings of every program that keeps running. */
+class ProcessEnvironment extends DatabaseEnvironment {
   @IsIn(['development', 'test', 'production'])
   NODE_ENV: string = 'development';
 
+  @IsIn(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+  LOG_LEVEL: string = 'info';
+}
+
+/** All settings the API reads from environment variables. */
+export class Environment extends ProcessEnvironment {
   @IsInt()
   @Min(1)
   @Max(65535)
   PORT: number = 3000;
-
-  @IsIn(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-  LOG_LEVEL: string = 'info';
 
   /** Login provider that issues the tokens. Must match "iss" in the token exactly. */
   @IsUrl({ require_tld: false, require_protocol: true })
@@ -57,9 +60,19 @@ export class Environment extends DatabaseEnvironment {
   OIDC_AUDIENCE!: string;
 }
 
+/** All settings of the worker that processes orders. */
+export class WorkerEnvironment extends ProcessEnvironment {
+  @IsUrl({ require_tld: false, require_protocol: true })
+  ORDER_QUEUE_URL!: string;
+}
+
 /** Stops the application at startup if a setting is missing or invalid. */
 export function validateEnvironment(variables: Record<string, unknown>): Environment {
   return validate(Environment, variables);
+}
+
+export function validateWorkerEnvironment(variables: Record<string, unknown>): WorkerEnvironment {
+  return validate(WorkerEnvironment, variables);
 }
 
 export function validateDatabaseEnvironment(

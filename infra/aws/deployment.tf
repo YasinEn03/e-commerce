@@ -85,9 +85,9 @@ data "aws_iam_policy_document" "deploy" {
     resources = ["${replace(aws_ecs_cluster.main.arn, ":cluster/", ":task/")}/*"]
   }
   statement {
-    sid       = "HandRoleToContainers"
+    sid       = "HandRolesToContainers"
     actions   = ["iam:PassRole"]
-    resources = [aws_iam_role.start_containers.arn]
+    resources = [aws_iam_role.start_containers.arn, aws_iam_role.worker.arn]
     condition {
       test     = "StringEquals"
       variable = "iam:PassedToService"

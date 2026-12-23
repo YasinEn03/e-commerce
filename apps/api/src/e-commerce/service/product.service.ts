@@ -39,9 +39,19 @@ export class ProductService {
   }
 
   async update(id: string, dto: UpdateProductDto): Promise<Product> {
-    const product = await this.findOne(id);
-    // merge() skips fields that are missing in the request.
-    return this.repo.save(this.repo.merge(product, dto));
+    return this.repo.manager.transaction(async (manager) => {
+      const products = manager.getRepository(Product);
+      // The lock keeps an order from changing the stock between reading and saving.
+      const product = await products.findOne({
+        where: { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!product) {
+        throw new NotFoundException(`Product ${id} not found`);
+      }
+      // merge() skips fields that are missing in the request.
+      return products.save(products.merge(product, dto));
+    });
   }
 
   async remove(id: string): Promise<void> {
