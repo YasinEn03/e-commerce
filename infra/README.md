@@ -91,6 +91,22 @@ aws cognito-idp admin-initiate-auth --user-pool-id "$POOL" \
 
 The commands in steps 3 and 4 are for Bash, for example Git Bash.
 
+## Turn on automatic deployment
+
+1. In the GitHub repository under **Settings → Environments**, create `production` and add yourself
+   under **Required reviewers**. Every deployment then waits for your approval.
+2. Under **Settings → Secrets and variables → Actions → Variables**, add the three values from
+   `terraform output github_variables`. They are not secret. **From then on, every merge into `main`
+   is deployed**, so do step 1 first.
+3. Under **Actions**, open the latest CI run on `main` and choose **Re-run all jobs**.
+
+A deployment runs the migrations first and changes nothing else if they fail. Then it replaces the
+containers, and AWS goes back to the old version if the new one is unhealthy. The old version is still
+running during the migrations, so they must not break it: remove a column only one deployment after
+the code has stopped using it.
+
+GitHub gets temporary access through OpenID Connect. No AWS key is stored anywhere.
+
 ## Remove everything
 
 ```bash

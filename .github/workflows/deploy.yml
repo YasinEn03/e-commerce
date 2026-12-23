@@ -1,0 +1,47 @@
+name: Deploy
+
+# Started by ci.yml after all checks have passed.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  production:
+    name: Production
+    # Same processor type as the containers on AWS, so nothing has to be emulated.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    # One deployment at a time, and never stop one halfway.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Build and push the image
+        id: image
+        run: |
+          repository=$(aws ecr describe-repositories --repository-names e-commerce-api --query 'repositories[0].repositoryUri' --output text)
+          image="$repository:$GITHUB_SHA"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${repository%%/*}"
+          # A repeated run uses the existing image, because tags can't be overwritten.
+          if ! docker manifest inspect "$image" > /dev/null 2>&1; then
+            docker build --tag "$image" apps/api
+            docker push "$image"
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Migrate the database and update the containers
+        run: infra/scripts/deploy.sh "${{ steps.image.outputs.image }}"
+      - name: Public address answers
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors "$APP_URL/health/ready"
+        env:
+          APP_URL: ${{ vars.APP_URL }}
