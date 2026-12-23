@@ -16,10 +16,10 @@ export class UserProfile {
   lastname!: string;
 
   @Index({ unique: true })
-  @Column({ length: 254, unique: true })
+  @Column({ length: 254 })
   email!: string;
 
-  @Column({ nullable: true, length: 32 })
+  @Column({ type: 'varchar', nullable: true, length: 32 })
   phoneNumber?: string | null;
 
   @Column({ type: 'date' })

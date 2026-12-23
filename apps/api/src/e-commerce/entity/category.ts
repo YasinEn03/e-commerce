@@ -1,7 +1,15 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinTable,
+  ManyToMany,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { Product } from './product';
 
-@Entity('Category')
+@Entity('categories')
 export class Category {
   @PrimaryGeneratedColumn('uuid')
   id!: string;
@@ -9,17 +17,18 @@ export class Category {
   @Column()
   name!: string;
 
-  @Column({ nullable: true })
-  description: string | null;
+  @Column({ type: 'text', nullable: true })
+  description!: string | null;
 
-  @Column()
-  parent?: Category;
+  @ManyToOne(() => Category, (category) => category.children, { onDelete: 'SET NULL' })
+  parent?: Category | null;
 
-  @Column()
+  @OneToMany(() => Category, (category) => category.parent)
   children?: Category[];
 
-  @Column()
-  products!: Product[];
+  @ManyToMany(() => Product)
+  @JoinTable({ name: 'product_categories' })
+  products?: Product[];
 
   @Column({ type: 'text', default: '' })
   path!: string;
