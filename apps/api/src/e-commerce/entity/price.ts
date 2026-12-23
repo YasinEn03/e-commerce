@@ -14,6 +14,6 @@ export class Price {
   @Column({ length: 3 })
   currency!: string;
 
-  @Column({ type: 'numeric', precision: 10, scale: 2, default: '0.00' })
+  @Column({ type: 'numeric', precision: 10, scale: 2, default: 0 })
   amount!: number;
 }

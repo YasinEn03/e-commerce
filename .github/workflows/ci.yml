@@ -33,3 +33,44 @@ jobs:
       - run: npm run lint:check
       - run: npm test
       - run: npm run build
+
+  database:
+    name: Migrations and end-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ecommerce
+          POSTGRES_PASSWORD: ecommerce
+          POSTGRES_DB: ecommerce_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ecommerce -d ecommerce_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DB_HOST: localhost
+      DB_USERNAME: ecommerce
+      DB_PASSWORD: ecommerce
+      DB_NAME: ecommerce_test
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: npm run migration:run
+      - name: Entities and migrations match
+        run: npm run migration:check
+      - name: Latest migration can be undone
+        run: npm run migration:revert
+      - run: npm run test:e2e

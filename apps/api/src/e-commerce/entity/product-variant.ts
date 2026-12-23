@@ -30,7 +30,7 @@ export class ProductVariant {
   @Column({ default: true })
   isActive!: boolean;
 
-  @Column({ type: 'numeric', precision: 10, scale: 2, default: '0.00' })
+  @Column({ type: 'numeric', precision: 10, scale: 2, default: 0 })
   compareAtPrice!: number;
 
   @OneToMany(() => Price, (pr) => pr.variant)
