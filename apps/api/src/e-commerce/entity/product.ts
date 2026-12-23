@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   CreateDateColumn,
   Entity,
@@ -6,10 +7,12 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { numericTransformer } from '../../database/numeric-transformer';
 import { ProductImage } from './product-image';
 import { ProductVariant } from './product-variant';
 
 @Entity()
+@Check('"stock" >= 0')
 export class Product {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -29,8 +32,11 @@ export class Product {
   @UpdateDateColumn()
   updatedAt: Date;
 
-  @Column('decimal', { precision: 10, scale: 2 })
+  @Column('decimal', { precision: 10, scale: 2, transformer: numericTransformer })
   price: number;
+
+  @Column({ type: 'int', default: 0 })
+  stock!: number;
 
   @OneToMany(() => ProductVariant, (v) => v.product)
   variants!: ProductVariant[];

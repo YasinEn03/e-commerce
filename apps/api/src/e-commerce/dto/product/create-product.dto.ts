@@ -1,4 +1,4 @@
-import { IsInt, IsNumberString, IsOptional, IsString, Length, Min } from 'class-validator';
+import { IsInt, IsNumber, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 
 export class CreateProductDto {
   @IsString()
@@ -9,10 +9,14 @@ export class CreateProductDto {
   @IsOptional()
   description?: string;
 
-  @IsNumberString()
+  // Upper limits match the database columns numeric(10,2) and integer.
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99_999_999.99)
   price!: number;
 
   @IsInt()
   @Min(0)
+  @Max(2_147_483_647)
   stock!: number;
 }

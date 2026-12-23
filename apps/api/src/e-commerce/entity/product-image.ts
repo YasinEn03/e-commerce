@@ -7,7 +7,7 @@ export class ProductImage {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => Product, (product) => product.images, { nullable: false })
+  @ManyToOne(() => Product, (product) => product.images, { nullable: false, onDelete: 'CASCADE' })
   product: Product;
 
   @Column({ type: 'text' })
@@ -19,6 +19,9 @@ export class ProductImage {
   @Column({ type: 'int', default: 0 })
   position: number;
 
-  @ManyToOne(() => ProductVariant, (variant) => variant.images, { nullable: true })
+  @ManyToOne(() => ProductVariant, (variant) => variant.images, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
   productVariant?: ProductVariant;
 }

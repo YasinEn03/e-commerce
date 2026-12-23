@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { validateEnvironment } from './config/environment';
 import { databaseOptions } from './database/database-options';
+import { ECommerceModule } from './e-commerce/e-commerce.module';
 import { HealthModule } from './health/health.module';
 
 @Module({
@@ -13,6 +14,7 @@ import { HealthModule } from './health/health.module';
       useFactory: () => databaseOptions(validateEnvironment(process.env)),
     }),
     HealthModule,
+    ECommerceModule,
   ],
 })
 export class AppModule {}
