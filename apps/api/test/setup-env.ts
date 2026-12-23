@@ -5,3 +5,7 @@ process.env.DB_HOST ??= 'localhost';
 process.env.DB_USERNAME ??= 'ecommerce';
 process.env.DB_PASSWORD ??= 'ecommerce';
 process.env.DB_NAME ??= 'ecommerce_test';
+// Replaced by the tests that need a login.
+process.env.OIDC_ISSUER ??= 'https://login.test';
+process.env.OIDC_JWKS_URI ??= 'https://login.test/certs';
+process.env.OIDC_AUDIENCE ??= 'shop-api';

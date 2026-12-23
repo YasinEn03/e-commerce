@@ -1,20 +1,9 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
-import { IsIn, IsInt, IsNotEmpty, IsString, Max, Min, validateSync } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsString, IsUrl, Max, Min, validateSync } from 'class-validator';
 
-/** All settings the API reads from environment variables. */
-export class Environment {
-  @IsIn(['development', 'test', 'production'])
-  NODE_ENV: string = 'development';
-
-  @IsInt()
-  @Min(1)
-  @Max(65535)
-  PORT: number = 3000;
-
-  @IsIn(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-  LOG_LEVEL: string = 'info';
-
+/** Everything needed to reach the database. Enough for running migrations. */
+export class DatabaseEnvironment {
   @IsString()
   @IsNotEmpty()
   DB_HOST!: string;
@@ -41,9 +30,46 @@ export class Environment {
   DB_SSL: string = 'false';
 }
 
+/** All settings the API reads from environment variables. */
+export class Environment extends DatabaseEnvironment {
+  @IsIn(['development', 'test', 'production'])
+  NODE_ENV: string = 'development';
+
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  PORT: number = 3000;
+
+  @IsIn(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+  LOG_LEVEL: string = 'info';
+
+  /** Login provider that issues the tokens. Must match "iss" in the token exactly. */
+  @IsUrl({ require_tld: false, require_protocol: true })
+  OIDC_ISSUER!: string;
+
+  /** Address of the provider's public keys. */
+  @IsUrl({ require_tld: false, require_protocol: true })
+  OIDC_JWKS_URI!: string;
+
+  /** Name of this API at the login provider. */
+  @IsString()
+  @IsNotEmpty()
+  OIDC_AUDIENCE!: string;
+}
+
 /** Stops the application at startup if a setting is missing or invalid. */
 export function validateEnvironment(variables: Record<string, unknown>): Environment {
-  const environment = plainToInstance(Environment, variables, {
+  return validate(Environment, variables);
+}
+
+export function validateDatabaseEnvironment(
+  variables: Record<string, unknown>,
+): DatabaseEnvironment {
+  return validate(DatabaseEnvironment, variables);
+}
+
+function validate<T extends object>(type: new () => T, variables: Record<string, unknown>): T {
+  const environment = plainToInstance(type, variables, {
     enableImplicitConversion: true,
     exposeDefaultValues: true,
   });
