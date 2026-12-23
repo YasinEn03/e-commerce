@@ -1,22 +1,25 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { LoggerModule } from 'nestjs-pino';
+import { validateEnvironment } from './config/environment';
+import { databaseOptions } from './database/database-options';
+import { ECommerceModule } from './e-commerce/e-commerce.module';
+import { HealthModule } from './health/health.module';
+import { loggerOptions } from './logger/logger-options';
 
 @Module({
   imports: [
-    TypeOrmModule.forRoot({
-      type: 'postgres',
-      host: 'localhost',
-      port: 5432,
-      username: 'ecommerce',
-      password: 'p',
-      database: 'ecommerce_db',
-      entities: [],
-      synchronize: true,
+    ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }),
+    // ConfigModule has already loaded .env into process.env when the factories run.
+    LoggerModule.forRootAsync({
+      useFactory: () => loggerOptions(validateEnvironment(process.env)),
     }),
+    TypeOrmModule.forRootAsync({
+      useFactory: () => databaseOptions(validateEnvironment(process.env)),
+    }),
+    HealthModule,
+    ECommerceModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}

@@ -1,52 +1,65 @@
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { PagianationDto } from '../dto/pagination.dto';
+import { QueryFailedError, Repository } from 'typeorm';
+import { PaginationDto } from '../dto/pagination.dto';
 import { CreateProductDto } from '../dto/product/create-product.dto';
 import { UpdateProductDto } from '../dto/product/update-product.dto';
 import { Product } from '../entity/product';
 
+const FOREIGN_KEY_VIOLATION = '23503';
+
+@Injectable()
 export class ProductService {
   constructor(
     @InjectRepository(Product)
     private readonly repo: Repository<Product>,
   ) {}
 
-  async findAll(q: PagianationDto) {
-    const page = q.page ?? 1;
-    const limit = q.limit ?? 20;
-
+  async findAll({ page, limit }: PaginationDto) {
     const [items, total] = await this.repo.findAndCount({
       skip: (page - 1) * limit,
       take: limit,
-      order: { createdAt: 'DESC' },
+      // The id keeps the order stable for products created at the same moment.
+      order: { createdAt: 'DESC', id: 'ASC' },
     });
 
-    return {
-      total,
-      page,
-      limit,
-      items,
-    };
+    return { total, page, limit, items };
   }
 
-  async findOne(id: string) {
-    return this.repo.findOneBy({ id });
+  async findOne(id: string): Promise<Product> {
+    const product = await this.repo.findOneBy({ id });
+    if (!product) {
+      throw new NotFoundException(`Product ${id} not found`);
+    }
+    return product;
   }
 
-  async create(dto: CreateProductDto) {
-    const product = this.repo.create(dto);
-    return this.repo.save(product);
+  create(dto: CreateProductDto): Promise<Product> {
+    return this.repo.save(this.repo.create(dto));
   }
 
-  async update(id: string, dto: UpdateProductDto) {
-    const existing = await this.findOne(id);
-    const updated = Object.assign(existing!, dto);
-    return this.repo.save(updated);
+  async update(id: string, dto: UpdateProductDto): Promise<Product> {
+    const product = await this.findOne(id);
+    // merge() skips fields that are missing in the request.
+    return this.repo.save(this.repo.merge(product, dto));
   }
 
-  async remove(id: string) {
-    const existing = await this.findOne(id);
-    await this.repo.remove(existing!);
-    return { success: true };
+  async remove(id: string): Promise<void> {
+    const product = await this.findOne(id);
+    try {
+      await this.repo.remove(product);
+    } catch (error) {
+      if (isForeignKeyViolation(error)) {
+        throw new ConflictException(`Product ${id} is still used in a cart or an order`);
+      }
+      throw error;
+    }
   }
+}
+
+function isForeignKeyViolation(error: unknown): boolean {
+  return (
+    error instanceof QueryFailedError &&
+    (error.driverError as { code?: string }).code === FOREIGN_KEY_VIOLATION
+  );
 }
