@@ -32,8 +32,9 @@ This starts PostgreSQL and Keycloak, creates the tables and starts the API:
 | `GET /health/live` | Is the process running? | Everybody |
 | `GET /health/ready` | Can it handle requests, including the database? | Everybody |
 
-Orders, the AWS infrastructure and the automatic deployment are planned in the
-[issues](https://github.com/YasinEn03/e-commerce/issues).
+Orders and the automatic deployment are planned in the
+[issues](https://github.com/YasinEn03/e-commerce/issues). The AWS setup is described in
+[infra/README.md](infra/README.md).
 
 ## Login
 

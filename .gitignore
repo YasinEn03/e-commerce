@@ -7,3 +7,10 @@ package-lock.json
 
 # Template without real values
 !.env.example
+
+# Terraform: downloaded files, local state and personal values
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan

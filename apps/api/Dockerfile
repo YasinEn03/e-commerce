@@ -17,6 +17,10 @@ WORKDIR /app
 # Forwards stop signals to Node, which otherwise ignores some of them as process 1.
 RUN apk add --no-cache tini
 
+# Lets Node verify that an encrypted database connection really leads to AWS.
+ADD --chmod=644 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /app/rds-ca.pem
+ENV NODE_EXTRA_CA_CERTS=/app/rds-ca.pem
+
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
