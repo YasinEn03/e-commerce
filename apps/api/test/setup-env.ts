@@ -9,3 +9,5 @@ process.env.DB_NAME ??= 'ecommerce_test';
 process.env.OIDC_ISSUER ??= 'https://login.test';
 process.env.OIDC_JWKS_URI ??= 'https://login.test/certs';
 process.env.OIDC_AUDIENCE ??= 'shop-api';
+process.env.ORDER_QUEUE_URL ??= 'http://queue.test/orders';
+process.env.AWS_REGION ??= 'eu-central-1';

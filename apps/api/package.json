@@ -23,9 +23,11 @@
     "migration:generate": "npm run build && typeorm migration:generate -p -d dist/database/data-source.js",
     "migration:check": "npm run build && typeorm migration:generate --check -d dist/database/data-source.js src/database/migrations/Check",
     "migration:run": "npm run build && typeorm migration:run -d dist/database/data-source.js",
-    "migration:revert": "npm run build && typeorm migration:revert -d dist/database/data-source.js"
+    "migration:revert": "npm run build && typeorm migration:revert -d dist/database/data-source.js",
+    "start:worker": "nest start --entryFile worker"
   },
   "dependencies": {
+    "@aws-sdk/client-sqs": "^3.1196.0",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",
     "@nestjs/core": "^11.0.1",

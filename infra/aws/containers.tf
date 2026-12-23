@@ -2,21 +2,24 @@ locals {
   api_port = 3000
 
   environment = {
-    NODE_ENV      = "production"
-    PORT          = tostring(local.api_port)
-    DB_HOST       = aws_db_instance.main.address
-    DB_PORT       = tostring(aws_db_instance.main.port)
-    DB_NAME       = aws_db_instance.main.db_name
-    DB_USERNAME   = aws_db_instance.main.username
-    DB_SSL        = "true"
-    OIDC_ISSUER   = local.login_issuer
-    OIDC_JWKS_URI = "${local.login_issuer}/.well-known/jwks.json"
-    OIDC_AUDIENCE = aws_cognito_user_pool_client.api.id
+    NODE_ENV        = "production"
+    PORT            = tostring(local.api_port)
+    DB_HOST         = aws_db_instance.main.address
+    DB_PORT         = tostring(aws_db_instance.main.port)
+    DB_NAME         = aws_db_instance.main.db_name
+    DB_USERNAME     = aws_db_instance.main.username
+    DB_SSL          = "true"
+    OIDC_ISSUER     = local.login_issuer
+    OIDC_JWKS_URI   = "${local.login_issuer}/.well-known/jwks.json"
+    OIDC_AUDIENCE   = aws_cognito_user_pool_client.api.id
+    ORDER_QUEUE_URL = aws_sqs_queue.orders.url
+    AWS_REGION      = var.region
   }
 
   # All containers use the same image and settings, only the command differs.
   commands = {
     api     = ["node", "dist/main.js"]
+    worker  = ["node", "dist/worker.js"]
     migrate = ["node", "node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-source.js"]
   }
 }
@@ -64,7 +67,7 @@ data "aws_iam_policy_document" "ecs_tasks" {
 }
 
 # Used by AWS to start a container: load the image, read the password, write logs.
-# The application itself gets no AWS permissions.
+# This is not available to the programs inside the containers.
 resource "aws_iam_role" "start_containers" {
   name               = "${var.name}-start-containers"
   assume_role_policy = data.aws_iam_policy_document.ecs_tasks.json
@@ -88,6 +91,25 @@ resource "aws_iam_role_policy" "read_database_password" {
   policy = data.aws_iam_policy_document.read_database_password.json
 }
 
+# The only program that talks to AWS itself is the worker, and only to this queue.
+resource "aws_iam_role" "worker" {
+  name               = "${var.name}-worker"
+  assume_role_policy = data.aws_iam_policy_document.ecs_tasks.json
+}
+
+data "aws_iam_policy_document" "use_order_queue" {
+  statement {
+    actions   = ["sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage"]
+    resources = [aws_sqs_queue.orders.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "use_order_queue" {
+  name   = "use-order-queue"
+  role   = aws_iam_role.worker.id
+  policy = data.aws_iam_policy_document.use_order_queue.json
+}
+
 resource "aws_ecs_task_definition" "main" {
   for_each = local.commands
 
@@ -97,6 +119,7 @@ resource "aws_ecs_task_definition" "main" {
   cpu                      = 256
   memory                   = 512
   execution_role_arn       = aws_iam_role.start_containers.arn
+  task_role_arn            = each.key == "worker" ? aws_iam_role.worker.arn : null
 
   # ARM costs less than x86.
   runtime_platform {
@@ -163,4 +186,32 @@ resource "aws_ecs_service" "api" {
   }
 
   depends_on = [aws_lb_listener.http, aws_iam_role_policy.read_database_password]
+}
+
+resource "aws_ecs_service" "worker" {
+  name            = "worker"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.main["worker"].arn
+  launch_type     = "FARGATE"
+  desired_count   = 1
+
+  deployment_minimum_healthy_percent = 100
+  deployment_maximum_percent         = 200
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
+  network_configuration {
+    subnets          = aws_subnet.public[*].id
+    security_groups  = [aws_security_group.api.id]
+    assign_public_ip = true
+  }
+
+  lifecycle {
+    ignore_changes = [task_definition, desired_count]
+  }
+
+  depends_on = [aws_iam_role_policy.read_database_password, aws_iam_role_policy.use_order_queue]
 }

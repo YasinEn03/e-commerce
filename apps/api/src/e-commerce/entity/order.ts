@@ -8,6 +8,7 @@ import {
   OneToMany,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { numericTransformer } from '../../database/numeric-transformer';
 import { OrderItem } from './order-item';
 import { UserProfile } from './user-profile';
 import { Payment } from './payment';
@@ -18,7 +19,13 @@ export class Order {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @ManyToOne(() => UserProfile, { nullable: false, onDelete: 'RESTRICT' })
+  /** Id of the customer at the login provider. */
+  @Index()
+  @Column({ length: 255 })
+  customerId!: string;
+
+  /** Only set once customers have a profile in the shop. */
+  @ManyToOne(() => UserProfile, { nullable: true, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'userId' })
   user?: UserProfile;
 
@@ -35,17 +42,17 @@ export class Order {
   @Column({ type: 'jsonb' })
   shippingAddress!: Record<string, any>;
 
-  @Column({ type: 'numeric', precision: 10, scale: 2 })
-  subTotal!: string;
+  @Column({ type: 'numeric', precision: 10, scale: 2, transformer: numericTransformer })
+  subTotal!: number;
 
-  @Column({ type: 'numeric', precision: 10, scale: 2 })
-  taxTotal!: string;
+  @Column({ type: 'numeric', precision: 10, scale: 2, transformer: numericTransformer })
+  taxTotal!: number;
 
-  @Column({ type: 'numeric', precision: 10, scale: 2 })
-  shippingTotal!: string;
+  @Column({ type: 'numeric', precision: 10, scale: 2, transformer: numericTransformer })
+  shippingTotal!: number;
 
-  @Column({ type: 'numeric', precision: 10, scale: 2 })
-  grandTotal!: string;
+  @Column({ type: 'numeric', precision: 10, scale: 2, transformer: numericTransformer })
+  grandTotal!: number;
 
   @CreateDateColumn()
   placedAt!: Date;

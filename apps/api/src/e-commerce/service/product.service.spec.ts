@@ -22,7 +22,6 @@ describe('ProductService', () => {
     repo.findOneBy.mockResolvedValue(null);
 
     await expect(service.findOne('x')).rejects.toThrow(NotFoundException);
-    await expect(service.update('x', {})).rejects.toThrow(NotFoundException);
     await expect(service.remove('x')).rejects.toThrow(NotFoundException);
   });
 

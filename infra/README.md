@@ -6,11 +6,14 @@ flowchart LR
   subgraph vpc [Private network]
     alb[Load balancer] --> api[API<br/>ECS Fargate]
     api --> db[(PostgreSQL<br/>RDS)]
+    worker[Worker<br/>ECS Fargate] --> db
   end
   cf --> alb
   api -. verifies tokens .-> cognito[Cognito]
-  api -. password .-> secrets[Secrets Manager]
-  ecr[Image registry<br/>ECR] -. image .-> api
+  worker <--> sqs[[Order queue<br/>SQS]]
+  sqs -. after 5 attempts .-> failed[[Failed orders]]
+  api & worker -. password .-> secrets[Secrets Manager]
+  ecr[Image registry<br/>ECR] -. image .-> api & worker
 ```
 
 ## Decisions
@@ -32,9 +35,9 @@ all month and before tax:
 |---|---|
 | Load balancer | 20 |
 | Database with 20 GB | 17 |
-| API container with public address | 12 |
+| API and worker containers with public addresses | 24 |
 | Secrets, logs, images | 1 |
-| **Total** | **about 50** |
+| **Total** | **about 62** |
 
 CloudFront, Cognito and SQS should stay within their free allowances for a demo. Prices are from
 December 2026, so check the [calculator](https://calculator.aws). Run `terraform destroy` when you

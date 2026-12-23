@@ -12,7 +12,8 @@ You need Docker.
 docker compose up --build
 ```
 
-This starts PostgreSQL and Keycloak, creates the tables and starts the API:
+This starts PostgreSQL, Keycloak and a local queue, creates the tables and starts the API and the
+worker that processes orders:
 
 - API documentation (Swagger): http://localhost:3000/api
 - Health: http://localhost:3000/health/ready
@@ -29,11 +30,35 @@ This starts PostgreSQL and Keycloak, creates the tables and starts the API:
 | `POST /products` | Create a product | `admin` |
 | `PATCH /products/:id` | Change a product | `admin` |
 | `DELETE /products/:id` | Delete a product | `admin` |
+| `POST /orders` | Place an order | Logged in |
+| `GET /orders`, `GET /orders/:id` | Read orders | Own orders, `admin` all |
 | `GET /health/live` | Is the process running? | Everybody |
 | `GET /health/ready` | Can it handle requests, including the database? | Everybody |
 
-Orders are planned in the [issues](https://github.com/YasinEn03/e-commerce/issues). The AWS setup and
-the automatic deployment are described in [infra/README.md](infra/README.md).
+## How an order is processed
+
+```mermaid
+sequenceDiagram
+  actor Customer
+  Customer->>API: POST /orders
+  API->>Database: Reserve stock, save order and message (one transaction)
+  API-->>Customer: Order "pending"
+  Worker->>Database: Fetch message
+  Worker->>Queue: Send message
+  Queue->>Worker: Deliver message
+  Worker->>Database: Take payment (simulated), order "paid" or "cancelled"
+```
+
+- **No order gets lost:** order and message are saved together. If the queue is down, the message waits
+  in the database.
+- **No double payment:** the queue may deliver a message twice, but an order is only processed while it
+  is `pending`.
+- **Broken messages** move to a separate queue after five attempts and don't block the others.
+- **Declined payments** return the reserved stock. The simulation declines totals above 10,000 €.
+
+## AWS
+
+The AWS setup and the automatic deployment are described in [infra/README.md](infra/README.md).
 
 ## Login
 
@@ -52,14 +77,15 @@ Copy `access_token` from the answer into "Authorize" in Swagger. It is valid for
 
 ## Development
 
-You need Node.js 24, PostgreSQL and Keycloak: `docker compose up postgres keycloak`.
+You need Node.js 24, PostgreSQL, Keycloak and the queue: `docker compose up postgres keycloak sqs`.
 
 ```bash
 cd apps/api
 cp .env.example .env     # DB_NAME, DB_PASSWORD, ...
 npm ci
 npm run migration:run
-npm run start:dev
+npm run start:dev        # API
+npm run start:worker     # worker, in a second terminal
 ```
 
 | Command | Purpose |
