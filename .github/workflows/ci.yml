@@ -74,3 +74,26 @@ jobs:
       - name: Latest migration can be undone
         run: npm run migration:revert
       - run: npm run test:e2e
+
+  docker:
+    name: Docker image and Compose stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker compose up --build --detach
+      - name: API answers and can use the database
+        run: |
+          curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors http://localhost:3000/health/ready
+          curl --fail --silent --show-error http://localhost:3000/products
+      - name: Container does not run as root
+        run: test "$(docker compose exec -T api id -u)" != "0"
+      - name: API stops cleanly instead of being killed
+        run: |
+          docker compose stop api
+          code=$(docker inspect --format '{{.State.ExitCode}}' "$(docker compose ps --all --quiet api)")
+          echo "Exit code: $code"
+          test "$code" = "0" || test "$code" = "143"
+      - name: Show logs
+        if: always()
+        run: docker compose logs --no-color

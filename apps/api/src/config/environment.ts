@@ -12,6 +12,9 @@ export class Environment {
   @Max(65535)
   PORT: number = 3000;
 
+  @IsIn(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+  LOG_LEVEL: string = 'info';
+
   @IsString()
   @IsNotEmpty()
   DB_HOST!: string;
