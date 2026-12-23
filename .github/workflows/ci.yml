@@ -120,6 +120,10 @@ jobs:
             sleep 1
           done
           exit 1
+      - name: Short load test
+        run: |
+          docker run --rm --network host --volume "$PWD/load-test:/scripts:ro" grafana/k6:2.4.0 run \
+            --env RATE=50 --env RAMP=5s --env PEAK=10s /scripts/products.js
       - name: Container does not run as root
         run: test "$(docker compose exec -T api id -u)" != "0"
       - name: API and worker stop cleanly instead of being killed
@@ -152,8 +156,10 @@ jobs:
       - run: terraform -chdir=aws init -backend=false
       - run: terraform -chdir=aws validate
       - run: terraform -chdir=aws test
-      - name: Test the deployment script
-        run: bash scripts/deploy.test.sh
+      - name: Test the scripts
+        run: |
+          bash scripts/deploy.test.sh
+          bash scripts/restore-test.test.sh
 
   deploy:
     name: Deploy

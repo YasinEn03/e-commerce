@@ -39,6 +39,9 @@ all month and before tax:
 | Secrets, logs, images | 1 |
 | **Total** | **about 62** |
 
+Autoscaling can add up to three API and two worker containers, at about 12 USD a month each. The
+limits are `max_api_containers` and `max_worker_containers`.
+
 CloudFront, Cognito and SQS should stay within their free allowances for a demo. Prices are from
 December 2026, so check the [calculator](https://calculator.aws). Run `terraform destroy` when you
 don't need it.
@@ -64,14 +67,17 @@ Keep the `terraform.tfstate` file this creates. It is not committed.
 
 ```bash
 cd ../aws
+echo 'alert_email = "you@example.com"' > terraform.tfvars   # not committed
 terraform init -backend-config="bucket=NAME_FROM_STEP_1" -backend-config="region=eu-central-1"
 terraform apply
 ```
 
+Confirm the e-mail from AWS, or you won't receive any alarms.
+
 This takes a while, mostly for the database and CloudFront. The API doesn't answer yet, because no
 image has been deployed.
 
-If AWS rejects the backup setting on a free plan, add `-var="backup_days=1"`.
+If AWS rejects the backup setting on a free plan, add `backup_days = 1` to `terraform.tfvars`.
 
 **3. Create an admin:**
 
@@ -109,6 +115,43 @@ running during the migrations, so they must not break it: remove a column only o
 the code has stopped using it.
 
 GitHub gets temporary access through OpenID Connect. No AWS key is stored anywhere.
+
+## Monitoring
+
+The CloudWatch dashboard `e-commerce` shows requests, errors, response time, waiting orders and
+processor use. You get an e-mail when
+
+- the API answers with errors, can't be reached or is slow,
+- an order failed five times or has been waiting for more than ten minutes,
+- the database is overloaded.
+
+## Load test
+
+With [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/) and at least one product in the shop:
+
+```bash
+k6 run -e BASE_URL="$(terraform -chdir=infra/aws output -raw url)" -e RATE=100 load-test/products.js
+```
+
+Increase `RATE` until the test fails or the dashboard shows new containers. Only test your own
+address, and remember that more containers cost more.
+
+| Date | Requests per second | 95 % faster than | Errors | API containers |
+|---|---|---|---|---|
+| _not measured yet_ | | | | |
+
+## Restore test
+
+A backup is only worth something if it can be restored. This restores the latest one into a temporary
+database, reads the products from it, reports how long it took and deletes the copy:
+
+```bash
+infra/scripts/restore-test.sh
+```
+
+| Date | Time until the database was available |
+|---|---|
+| _not measured yet_ | |
 
 ## Remove everything
 

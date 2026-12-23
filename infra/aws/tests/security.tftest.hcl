@@ -9,6 +9,10 @@ mock_provider "aws" {
   }
 }
 
+variables {
+  alert_email = "test@example.com"
+}
+
 run "only_cloudfront_is_public" {
   command = plan
 
