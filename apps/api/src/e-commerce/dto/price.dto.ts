@@ -13,7 +13,7 @@ export class PriceDTO {
 
   @Expose()
   @IsString()
-  @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value))
+  @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : (value as unknown)))
   @Matches(/^[A-Z]{3}$/)
   currency!: string;
 

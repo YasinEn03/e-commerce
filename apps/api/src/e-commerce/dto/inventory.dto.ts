@@ -29,6 +29,8 @@ export class InventoryDto {
   reserved!: number;
 
   @Expose()
-  @Transform(({ obj }) => Math.max(0, (obj.quantity ?? 0) - (obj.reserved ?? 0)))
+  @Transform(({ obj }: { obj: Partial<InventoryDto> }) =>
+    Math.max(0, (obj.quantity ?? 0) - (obj.reserved ?? 0)),
+  )
   available!: number;
 }

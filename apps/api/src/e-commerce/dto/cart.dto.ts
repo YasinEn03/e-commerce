@@ -14,7 +14,7 @@ export class CartDto {
   userId?: UserProfileDto;
 
   @Expose()
-  @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value))
+  @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : (value as unknown)))
   @Matches(/^[A-Z]{3}$/)
   @IsString()
   currency!: string;
