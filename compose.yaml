@@ -5,6 +5,8 @@ name: e-commerce
 x-api: &api
   build: apps/api
   image: e-commerce-api
+  # Same as on AWS: the program can't change files in its container.
+  read_only: true
   environment:
     DB_HOST: postgres
     DB_USERNAME: ecommerce
